@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>História - Prof. Asdrúbal Silva</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: #f0f2f5; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px; 
+            box-sizing: border-box;
+        }
+
+        .urna-container { 
+            background-color: white; 
+            width: 100%; 
+            max-width: 600px; 
+            min-height: 400px; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); 
+            display: flex; 
+            flex-direction: column; 
+            text-align: center; 
+            position: relative; 
+        }
+        
+        h2 { color: #2c3e50; margin-bottom: 15px; margin-top: 0; }
+        
+        .screen { display: none; flex-direction: column; flex-grow: 1; }
+        .active { display: flex; }
+
+        /* Listas */
+        .scroll-list { 
+            list-style: none; 
+            padding: 0; 
+            max-height: 250px; 
+            overflow-y: auto; 
+            border: 1px solid #ddd; 
+            border-radius: 5px; 
+            text-align: left; 
+        }
+        .scroll-list li { padding: 10px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .user-item { cursor: pointer; transition: 0.2s; }
+        .user-item:hover { background-color: #e3f2fd; }
+        
+        /* Inputs e Botões */
+        input[type="text"], input[type="password"], input[type="date"], input[type="number"] { 
+            padding: 10px; font-size: 16px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; width: 80%; align-self: center; 
+        }
+        select {
+            padding: 10px; font-size: 16px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; width: 100%;
+        }
+
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 5px; margin: 5px; transition: 0.3s; }
+        button:hover { background-color: #45a049; }
+        button.cancel { background-color: #f44336; }
+        button.cancel:hover { background-color: #d32f2f; }
+        button.import-btn { background-color: #ff9800; width: 100%; margin-top: 10px;}
+        button.student-btn { background-color: #9c27b0; width: 100%; margin-top: 10px;}
+        
+        /* Grid de Opções */
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 15px; }
+        .option-btn { background-color: #2196F3; padding: 15px; font-size: 16px; display: flex; align-items: center; justify-content: flex-start; text-align: left; min-height: 60px; border: none; color: white; border-radius: 5px; cursor: pointer; transition: background-color 0.2s; }
+        .option-btn:hover { background-color: #1976D2; }
+        
+        /* Botão de Atividade */
+        .activity-btn {
+            background-color: #673AB7; 
+            justify-content: space-between;
+            font-weight: bold;
+        }
+        .activity-btn:hover { background-color: #512DA8; }
+
+        /* Estilo para atividade já feita */
+        .activity-finished {
+            background-color: #9E9E9E !important;
+            cursor: not-allowed;
+            border: 1px solid #ccc;
+        }
+
+        .option-btn.btn-correct { background-color: #4CAF50 !important; transform: scale(1.02); }
+        .option-btn.btn-wrong { background-color: #f44336 !important; opacity: 0.8; }
+        .option-btn:disabled { cursor: not-allowed; }
+
+        .option-letter { font-weight: bold; font-size: 1.2em; margin-right: 15px; background: rgba(0,0,0,0.2); padding: 5px 10px; border-radius: 5px;}
+
+        .stats-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9em; }
+        .stats-table th, .stats-table td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+        .stats-table th { background-color: #f2f2f2; }
+        
+        .panel-section { margin-bottom: 20px; border: 1px solid #eee; padding: 10px; border-radius: 5px; }
+        .panel-title { font-weight: bold; color: #555; display: block; margin-bottom: 5px; text-align: left; }
+        
+        .question-text { font-size: 1.1em; font-weight: 500; margin-bottom: 15px; text-align: justify; padding: 10px; background: #fafafa; border-radius: 5px; border-left: 4px solid #2196F3; }
+        
+        /* Result Card */
+        .result-card {
+            background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin: 20px 0; border: 1px solid #eee;
+        }
+        .percentage-display { font-size: 3.5em; margin: 10px 0; font-weight: bold; color: #333; }
+
+        /* Top Bar */
+        .quiz-top-bar {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef;
+        }
+        #timer-box { font-weight: bold; color: #d32f2f; display: none; }
+        #live-score { font-weight: bold; font-size: 1.1em; display: flex; gap: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="urna-container">
+    
+    <div id="screen-users" class="screen active">
+        <h2>Identifique-se para a Prova</h2>
+        <ul id="user-list-ul" class="scroll-list"></ul>
+        
+        <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; color: #555;">
+            <p style="margin: 0; font-weight: bold; font-size: 1.2em; color: #2c3e50;">Prof. Asdrúbal Silva</p>
+            <p style="margin: 5px 0 0 0; font-size: 1em; color: #777;">História</p>
+        </div>
+    </div>
+
+    <div id="screen-auth" class="screen">
+        <h2 id="auth-title">Validação</h2>
+        <p id="auth-instruction">...</p>
+        <div id="input-container" style="display: flex; flex-direction: column; align-items: center;"></div>
+        <p id="auth-error" style="color:red; display:none;"></p>
+        <div>
+            <button onclick="validateAuth()">Entrar</button>
+            <button class="cancel" onclick="resetToHome()">Voltar</button>
+        </div>
+    </div>
+
+    <div id="screen-selection" class="screen">
+        <h2>Olá, <span id="student-name-display" style="color:#2196F3;">Aluno</span>!</h2>
+        <p>Escolha qual atividade deseja realizar:</p>
+        
+        <div id="activity-list" class="options-grid">
+            </div>
+
+        <button class="cancel" onclick="resetToHome()" style="margin-top:20px;">Sair</button>
+    </div>
+
+    <div id="screen-voting" class="screen">
+        <h2 id="quiz-header">Questão 0/0</h2>
+        
+        <div class="quiz-top-bar">
+            <div id="live-score">
+                <span style="color:#4CAF50">Certas: 0</span>
+                <span style="color:#f44336">Erradas: 0</span>
+            </div>
+            <div id="timer-box">Tempo: <span id="timer-count">0</span>s</div>
+        </div>
+        
+        <div id="question-display" class="question-text"></div>
+        <div id="options-container" class="options-grid"></div>
+    </div>
+
+    <div id="screen-success" class="screen">
+        <h2 style="color:green; margin-top:20px;">Prova Finalizada!</h2>
+        
+        <div class="result-card">
+            <p style="margin:0; color:#777;">Seu aproveitamento:</p>
+            <div id="final-percentage" class="percentage-display">0%</div>
+            <p>Acertos: <strong id="final-score-text">0/0</strong></p>
+            <hr style="border:0; border-top:1px solid #eee; margin:15px 0;">
+            <p id="final-message" style="font-size: 1.2em; font-weight: bold;">Mensagem aqui</p>
+        </div>
+
+        <button onclick="resetToHome()" style="width:100%; margin-top:10px;">Finalizar e Sair</button>
+    </div>
+
+    <div id="screen-stats" class="screen">
+        <h2>Painel do Professor</h2>
+        
+        <div class="panel-section" style="border-left: 4px solid #ff9800;">
+            <span class="panel-title">📂 Gerenciar Conteúdo (Edição)</span>
+            <select id="content-select" onchange="changeContent()">
+                <option value="Atividade 1">Atividade 1</option>
+                <option value="new_content_action">+ Criar Nova Atividade...</option>
+                <option value="clear_all_action" style="color:red; font-weight:bold;">⚠️ Limpar Tudo (Apagar Cadastro)</option>
+            </select>
+            <p style="font-size: 0.8em; color: #666; margin-top: 5px;">
+                Selecione qual atividade você deseja editar, visualizar notas ou resetar.
+            </p>
+        </div>
+
+        <div class="panel-section">
+            <span class="panel-title">1. Configurações da Prova</span>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 10px;">
+                <label style="cursor:pointer; display:flex; align-items:center;">
+                    <input type="checkbox" id="chk-timer" onchange="toggleTimerSettings()" style="width:20px; margin:0 10px 0 0;"> 
+                    Habilitar Timer
+                </label>
+                <div id="timer-input-div" style="display:none; align-items:center;">
+                    <input type="number" id="inp-seconds" value="30" min="5" style="width:60px; margin:0 5px; text-align:center;"> 
+                    segundos/questão
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <span class="panel-title">2. Resultado (Atividade Selecionada Acima)</span>
+            <table class="stats-table">
+                <thead><tr><th>#</th><th>Aluno</th><th>Pontos (%)</th></tr></thead>
+                <tbody id="ranking-body"></tbody>
+            </table>
+            <button onclick="updateStats()" style="font-size:0.8em; padding:5px 10px; margin-top:5px;">Atualizar</button>
+        </div>
+
+        <div class="panel-section">
+            <span class="panel-title">3. Importar Questões (CSV)</span>
+            <input type="file" id="csv-questions-input" accept=".csv" style="display: none;" onchange="processQuestionsCSV(this)">
+            <button class="import-btn" onclick="document.getElementById('csv-questions-input').click()">📂 Importar para Atividade Atual</button>
+            <p style="font-size:0.7em; color:#555; margin-top:5px;">
+                Formato: ID, Enunciado, A, B, C, D, Correta(Letra)
+            </p>
+        </div>
+
+        <div class="panel-section">
+            <span class="panel-title">4. Importar Alunos (CSV)</span>
+            <input type="file" id="csv-students-input" accept=".csv" style="display: none;" onchange="processStudentCSV(this)">
+            <button class="student-btn" onclick="document.getElementById('csv-students-input').click()">👥 Importar Alunos</button>
+            <p style="font-size:0.7em; color:#555; margin-top:5px;">
+                Formato: ID, Nome, DataNascimento(DD/MM/AAAA)
+            </p>
+        </div>
+
+        <button class="cancel" onclick="resetToHome()">Sair do Painel</button>
+    </div>
+</div>
+
+<script>
+    // --- DADOS ---
+    // ALTERADO: Removido "Aluno Teste", iniciando apenas com o professor.
+    let users = [
+        { id: 'admin', name: "Professor", type: "professor" }
+    ];
+
+    // --- ESTRUTURA PARA MÚLTIPLOS BANCOS DE QUESTÕES ---
+    let contentBanks = {
+        "Atividade 1": [] 
+    };
+    let currentContentName = "Atividade 1"; 
+    let questions = contentBanks["Atividade 1"]; 
+
+    let selectedUser = null; 
+    let currentQuestionIndex = 0;
+    
+    // Variáveis temporárias da sessão atual
+    let sessionScore = 0;
+    let sessionMistakes = 0;
+
+    // CONFIGURAÇÕES DO TIMER
+    let config = {
+        useTimer: false,
+        timePerQuestion: 30
+    };
+    let timerInterval = null;
+
+    window.onload = () => { renderUserList(); };
+
+    // --- FUNÇÕES DE GERENCIAMENTO DE CONTEÚDO ---
+    function changeContent() {
+        const select = document.getElementById('content-select');
+        const value = select.value;
+
+        // --- LÓGICA DE RESET GERAL ---
+        if (value === 'clear_all_action') {
+            if (confirm("ATENÇÃO: AÇÃO IRREVERSÍVEL!\n\nIsso irá apagar:\n1. Todas as questões.\n2. Todas as atividades criadas.\n3. Todas as notas.\n4. O CADASTRO DE TODOS OS ALUNOS.\n\nDeseja continuar?")) {
+                
+                // 1. Reseta os bancos de questões
+                contentBanks = { "Atividade 1": [] };
+                
+                // 2. Reseta a lista de usuários, mantendo APENAS o admin/professor
+                users = [{ id: 'admin', name: "Professor", type: "professor" }];
+
+                // 3. Reseta seleção atual
+                currentContentName = "Atividade 1";
+                questions = contentBanks["Atividade 1"];
+
+                // 4. Reconstrói o menu Dropdown
+                select.innerHTML = `
+                    <option value="Atividade 1">Atividade 1</option>
+                    <option value="new_content_action">+ Criar Nova Atividade...</option>
+                    <option value="clear_all_action" style="color:red; font-weight:bold;">⚠️ Limpar Tudo (Apagar Cadastro)</option>
+                `;
+                select.value = "Atividade 1";
+
+                alert("Sistema formatado com sucesso! Importe os alunos novamente.");
+                updateStats();
+                renderUserList(); 
+                return;
+            } else {
+                // Cancelou
+                select.value = currentContentName;
+                return;
+            }
+        }
+
+        // --- CRIAR NOVA ATIVIDADE ---
+        if (value === 'new_content_action') {
+            const newName = prompt("Digite o nome da Nova Atividade/Prova:");
+            
+            if (newName && newName.trim() !== "") {
+                if (contentBanks[newName]) {
+                    alert("Já existe uma atividade com esse nome.");
+                    select.value = newName;
+                    currentContentName = newName;
+                } else {
+                    contentBanks[newName] = [];
+                    currentContentName = newName;
+                    
+                    const option = document.createElement("option");
+                    option.text = newName;
+                    option.value = newName;
+                    
+                    let newActionIndex = -1;
+                    for (let i = 0; i < select.options.length; i++) {
+                        if (select.options[i].value === 'new_content_action') {
+                            newActionIndex = i;
+                            break;
+                        }
+                    }
+                    
+                    select.insertBefore(option, select.options[newActionIndex]);
+                    select.value = newName;
+                }
+            } else {
+                select.value = currentContentName;
+                return;
+            }
+        } else {
+            // --- TROCAR PARA EXISTENTE ---
+            currentContentName = value;
+        }
+
+        questions = contentBanks[currentContentName];
+        alert(`Painel focado em: "${currentContentName}".`);
+        updateStats(); 
+    }
+
+    // --- SELEÇÃO DE ATIVIDADE PELO ALUNO ---
+    function showActivitySelection() {
+        document.getElementById('student-name-display').textContent = selectedUser.name;
+        
+        const listDiv = document.getElementById('activity-list');
+        listDiv.innerHTML = ''; 
+
+        const activities = Object.keys(contentBanks);
+
+        if (activities.length === 0) {
+            listDiv.innerHTML = '<p>Nenhuma atividade disponível no momento.</p>';
+        } else {
+            activities.forEach(actName => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn activity-btn';
+                
+                const qCount = contentBanks[actName].length;
+                let userResult = selectedUser.results ? selectedUser.results[actName] : null;
+                
+                if (userResult && userResult.finished) {
+                    const percentage = Math.round((userResult.score / userResult.total) * 100) || 0;
+                    btn.innerHTML = `
+                        <div style="display:flex; flex-direction:column; align-items:flex-start;">
+                            <span>✅ ${actName}</span>
+                            <span style="font-size:0.7em; font-weight:normal;">Concluído</span>
+                        </div>
+                        <span style="font-size:1.5em; background:white; color:#333; padding:2px 8px; border-radius:5px;">
+                            ${percentage}%
+                        </span>
+                    `;
+                    btn.classList.add('activity-finished');
+                    btn.disabled = true;
+                    btn.title = "Você já realizou esta atividade.";
+                } else {
+                    btn.innerHTML = `
+                        <span>📝 ${actName}</span> 
+                        <span style="font-size:0.8em; opacity:0.8; font-weight:normal;">(${qCount} questões)</span>
+                    `;
+                    if (qCount === 0) {
+                        btn.style.opacity = '0.5';
+                        btn.onclick = () => alert("Esta atividade ainda não tem questões cadastradas pelo professor.");
+                    } else {
+                        btn.onclick = () => selectActivityAndStart(actName);
+                    }
+                }
+                listDiv.appendChild(btn);
+            });
+        }
+        showScreen('screen-selection');
+    }
+
+    function selectActivityAndStart(activityName) {
+        currentContentName = activityName;
+        questions = contentBanks[activityName];
+        startQuiz();
+    }
+
+    // --- FUNÇÕES TIMER ---
+    function toggleTimerSettings() {
+        const isChecked = document.getElementById('chk-timer').checked;
+        const inputDiv = document.getElementById('timer-input-div');
+        config.useTimer = isChecked;
+        inputDiv.style.display = isChecked ? 'flex' : 'none';
+        
+        if(isChecked) {
+            config.timePerQuestion = parseInt(document.getElementById('inp-seconds').value) || 30;
+        }
+    }
+
+    function startQuestionTimer() {
+        if (!config.useTimer) return;
+        
+        if(document.getElementById('inp-seconds')) {
+            config.timePerQuestion = parseInt(document.getElementById('inp-seconds').value) || 30;
+        }
+
+        let timeLeft = config.timePerQuestion;
+        const displayBox = document.getElementById('timer-box');
+        const displayCount = document.getElementById('timer-count');
+        
+        displayBox.style.display = 'block';
+        displayCount.textContent = timeLeft;
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            displayCount.textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                handleTimeOut();
+            }
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+    }
+
+    function handleTimeOut() {
+        submitAnswer(null, null); 
+    }
+
+    // --- EMBARALHAR ---
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    // --- RENDERIZAÇÃO INICIAL (LISTA DE USUÁRIOS) ---
+    function renderUserList() {
+        const list = document.getElementById('user-list-ul');
+        list.innerHTML = '';
+        users.forEach(user => {
+            const li = document.createElement('li');
+            li.className = 'user-item';
+            
+            let statusHTML = "";
+
+            if (user.type === 'aluno') {
+                const availableActivities = Object.keys(contentBanks);
+                let isComplete = false;
+                
+                // Se existem atividades, verificamos se o aluno fez TODAS
+                if (availableActivities.length > 0) {
+                    isComplete = availableActivities.every(actName => {
+                        return user.results && user.results[actName] && user.results[actName].finished;
+                    });
+                } else {
+                    isComplete = false;
+                }
+
+                if (availableActivities.length > 0 && isComplete) {
+                    statusHTML = ' <span style="color:green; font-weight:bold; font-size:0.9em;">(Resultado)</span>';
+                } else {
+                    statusHTML = ' <span style="color:#f57c00; font-size:0.9em;">(Pendente)</span>';
+                }
+            }
+            
+            li.innerHTML = `<span>${user.name}${statusHTML}</span>`;
+            li.onclick = () => selectUser(user);
+            
+            list.appendChild(li);
+        });
+    }
+
+    // --- LÓGICA DO QUIZ ---
+    function startQuiz() {
+        if (!questions || questions.length === 0) {
+            alert(`A atividade "${currentContentName}" não possui questões carregadas!`);
+            showActivitySelection(); 
+            return;
+        }
+        
+        shuffleArray(questions);
+        currentQuestionIndex = 0;
+        
+        sessionScore = 0;
+        sessionMistakes = 0;
+        updateScoreDisplay();
+        
+        showScreen('screen-voting');
+        renderQuestion();
+    }
+
+    function updateScoreDisplay() {
+        const scoreDiv = document.getElementById('live-score');
+        scoreDiv.innerHTML = `
+            <span style="color:#4CAF50">Certas: ${sessionScore}</span>
+            <span style="color:#f44336">Erradas: ${sessionMistakes}</span>
+        `;
+    }
+
+    function renderQuestion() {
+        const q = questions[currentQuestionIndex];
+        
+        updateScoreDisplay();
+
+        if(!config.useTimer) {
+            document.getElementById('timer-box').style.display = 'none';
+        } else {
+            startQuestionTimer();
+        }
+
+        document.getElementById('quiz-header').textContent = `Questão ${currentQuestionIndex + 1} de ${questions.length}`;
+        document.getElementById('question-display').textContent = q.text;
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+
+        ['A', 'B', 'C', 'D'].forEach(letter => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.id = `btn-option-${letter}`; 
+            const optionText = q.options[letter];
+            btn.innerHTML = `<span class="option-letter">${letter}</span> <span>${optionText}</span>`;
+            
+            btn.onclick = () => submitAnswer(letter, btn);
+            
+            container.appendChild(btn);
+        });
+    }
+
+    function submitAnswer(letter, btnElement) {
+        stopTimer();
+        
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        const currentQ = questions[currentQuestionIndex];
+        let isCorrect = false;
+
+        if (letter) {
+            isCorrect = letter.toUpperCase() === currentQ.correct.toUpperCase();
+        }
+
+        if (isCorrect) {
+            btnElement.classList.add('btn-correct');
+            sessionScore++;
+            currentQ.stats.correct++;
+        } else {
+            if (btnElement) btnElement.classList.add('btn-wrong');
+            sessionMistakes++;
+            currentQ.stats.wrong++;
+            
+            const correctBtn = document.getElementById(`btn-option-${currentQ.correct.toUpperCase()}`);
+            if (correctBtn) correctBtn.classList.add('btn-correct');
+        }
+
+        updateScoreDisplay();
+
+        setTimeout(() => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }, 1500);
+    }
+
+    function finishQuiz() {
+        const totalQuestions = questions.length;
+        
+        if (!selectedUser.results) selectedUser.results = {};
+        
+        selectedUser.results[currentContentName] = {
+            score: sessionScore,
+            mistakes: sessionMistakes,
+            total: totalQuestions,
+            finished: true
+        };
+
+        const percent = totalQuestions > 0 ? Math.round((sessionScore / totalQuestions) * 100) : 0;
+        
+        let message = "";
+        let color = "";
+        
+        if (percent < 40) {
+            message = "Resultado Insuficiente. Estude mais!";
+            color = "#f44336"; 
+        } else if (percent < 70) {
+            message = "Bom, mas pode melhorar.";
+            color = "#ff9800"; 
+        } else if (percent < 90) {
+            message = "Muito bom! Parabéns!";
+            color = "#2196F3"; 
+        } else {
+            message = "Excelente! Desempenho Impecável!";
+            color = "#4CAF50"; 
+        }
+
+        document.getElementById('final-percentage').textContent = `${percent}%`;
+        document.getElementById('final-percentage').style.color = color;
+        document.getElementById('final-score-text').textContent = `${sessionScore} de ${totalQuestions}`;
+        
+        const msgEl = document.getElementById('final-message');
+        msgEl.textContent = message;
+        msgEl.style.color = color;
+
+        showScreen('screen-success');
+    }
+
+    // --- PAINEL DO PROFESSOR ---
+
+    function updateStats() {
+        toggleTimerSettings();
+        const tbody = document.getElementById('ranking-body');
+        tbody.innerHTML = '';
+        const students = users.filter(u => u.type === 'aluno');
+        
+        if (students.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3">Nenhum aluno cadastrado.</td></tr>';
+            return;
+        }
+
+        const totalQuestionsInThisQuiz = contentBanks[currentContentName] ? contentBanks[currentContentName].length : 0;
+
+        students.forEach((s, index) => {
+            let resultData = s.results && s.results[currentContentName];
+            
+            let displayScore = "-";
+            let displayPercent = "-";
+
+            if (resultData && resultData.finished) {
+                const sc = resultData.score;
+                const tot = resultData.total; 
+                const p = tot > 0 ? Math.round((sc / tot) * 100) : 0;
+                displayPercent = `<strong>${p}%</strong>`;
+                displayScore = `(${sc}/${tot})`;
+            } else {
+                displayPercent = `<span style="color:#999; font-size:0.8em">Pendente</span>`;
+                displayScore = "";
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${index + 1}</td><td>${s.name}</td><td>${displayPercent} ${displayScore}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // --- IMPORTAÇÃO DE ARQUIVOS (CSV) ---
+
+    // 1. IMPORTAR QUESTÕES
+    function processQuestionsCSV(input) {
+        if (!input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const lines = e.target.result.split('\n');
+            const newQuestions = [];
+            for (let line of lines) {
+                const parts = line.split(',');
+                if (parts.length >= 7) {
+                    const id = parts[0].trim();
+                    if (!id || isNaN(parseInt(id))) continue;
+                    newQuestions.push({
+                        id: id,
+                        text: parts[1].trim(),
+                        options: { 'A': parts[2].trim(), 'B': parts[3].trim(), 'C': parts[4].trim(), 'D': parts[5].trim() },
+                        correct: parts[6].trim().toUpperCase().charAt(0),
+                        stats: { correct: 0, wrong: 0 }
+                    });
+                }
+            }
+            if (newQuestions.length > 0) {
+                contentBanks[currentContentName] = newQuestions;
+                questions = contentBanks[currentContentName];
+
+                alert(`${newQuestions.length} questões importadas com sucesso para a atividade "${currentContentName}"!`);
+                updateStats();
+            }
+        };
+        reader.readAsText(input.files[0]);
+        input.value = '';
+    }
+
+    // 2. IMPORTAR ALUNOS
+    function processStudentCSV(input) {
+        if (!input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const lines = e.target.result.split('\n');
+            const newStudents = [];
+            const professor = users.find(u => u.type === 'professor'); 
+
+            for (let line of lines) {
+                const parts = line.split(',');
+                if (parts.length >= 3) {
+                    const id = parts[0].trim();
+                    if (!id) continue;
+
+                    let dobRaw = parts[2].trim();
+                    let dobFormatted = dobRaw;
+
+                    if (dobRaw.includes('/')) {
+                        const dateParts = dobRaw.split('/');
+                        if (dateParts.length === 3) {
+                            dobFormatted = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
+                        }
+                    }
+
+                    newStudents.push({
+                        id: id,
+                        name: parts[1].trim(),
+                        type: "aluno",
+                        dob: dobFormatted, 
+                        results: {} 
+                    });
+                }
+            }
+
+            if (newStudents.length > 0) {
+                users = [professor, ...newStudents]; 
+                renderUserList();
+                updateStats();
+                alert(`${newStudents.length} alunos importados com sucesso!`);
+            } else {
+                alert("Erro: Nenhum aluno válido encontrado no CSV.");
+            }
+        };
+        reader.readAsText(input.files[0]);
+        input.value = '';
+    }
+
+    // --- NAVEGAÇÃO E AUTH ---
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    function selectUser(user) {
+        selectedUser = user;
+        const inputContainer = document.getElementById('input-container');
+        inputContainer.innerHTML = '';
+        document.getElementById('auth-error').style.display = 'none';
+
+        if (user.type === 'professor') {
+            document.getElementById('auth-title').textContent = "Área Restrita";
+            document.getElementById('auth-instruction').textContent = "Senha de Administrador:";
+            const input = document.createElement('input');
+            input.type = "password"; input.id = "auth-input";
+            inputContainer.appendChild(input);
+        } else {
+            document.getElementById('auth-title').textContent = "Aluno: " + user.name;
+            document.getElementById('auth-instruction').textContent = "Confirme sua Data de Nascimento:";
+            const input = document.createElement('input');
+            input.type = "date"; input.id = "auth-input";
+            inputContainer.appendChild(input);
+        }
+        showScreen('screen-auth');
+    }
+
+    function validateAuth() {
+        const val = document.getElementById('auth-input').value;
+        const err = document.getElementById('auth-error');
+
+        if (selectedUser.type === 'professor') {
+            if (val === '@root') { 
+                updateStats();
+                showScreen('screen-stats');
+            } else {
+                err.textContent = "Senha incorreta."; err.style.display = 'block';
+            }
+        } else {
+            if (val === selectedUser.dob) {
+                showActivitySelection();
+            } else {
+                err.textContent = `Data incorreta.`; 
+                err.style.display = 'block';
+            }
+        }
+    }
+
+    function resetToHome() {
+        stopTimer();
+        selectedUser = null;
+        renderUserList();
+        showScreen('screen-users');
+    }
+</script>
+
+</body>
+</html>
